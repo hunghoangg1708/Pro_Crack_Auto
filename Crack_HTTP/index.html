@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dàn Phơi Quần Áo Tự Động</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1a202c;
+        }
+        button:disabled {
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <header class="mb-8 text-center">
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">Dashboard Dàn Phơi Tự Động</h1>
+        <p class="text-gray-500 mt-2">Giám sát và điều khiển hệ thống phơi quần áo của bạn</p>
+    </header>
+
+    <main class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Trạng Thái Hiện Tại -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-xl font-semibold mb-4">Trạng Thái Hiện Tại</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                <div class="bg-blue-100 p-4 rounded-lg shadow-inner">
+                    <p class="text-4xl">🧺</p>
+                    <p class="font-bold mt-2" id="systemStatus">none</p>
+                    <p class="text-sm text-gray-500">Trạng thái hệ thống</p>
+                </div>
+                <div class="bg-gray-100 p-4 rounded-lg shadow-inner">
+                    <p class="text-4xl">☔️</p>
+                    <p class="font-bold mt-2" id="rainStatus">none</p>
+                    <p class="text-sm text-gray-500">Cảm biến mưa</p>
+                </div>
+                <div class="bg-red-100 p-4 rounded-lg shadow-inner">
+                    <p class="text-4xl">🌡️</p>
+                    <p class="font-bold mt-2" id="temperatureValue">0</p>
+                    <p class="text-sm text-gray-500">Nhiệt độ môi trường</p>
+                </div>
+                <div class="bg-cyan-100 p-4 rounded-lg shadow-inner">
+                    <p class="text-4xl">💧</p>
+                    <p class="font-bold mt-2" id="humidityValue">0</p>
+                    <p class="text-sm text-gray-500">Độ ẩm không khí</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Điều Khiển -->
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-xl font-semibold mb-4">MODE điều khiển</h2>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <button id="thu_cong" class="text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300">
+                    Chế Độ Thủ Công
+                </button>
+                <button id="tu_dong" class="text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300">
+                    Chế Độ Tự Động
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button id="thu_vao" class="bg-blue-500 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300">
+                    Thu Vào
+                </button>
+                <button id="keo_ra" class="bg-gray-500 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300">
+                    Kéo Ra
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    const serverURL = "http://192.168.21.108:3000";
+
+    function fetchData(){
+        fetch(serverURL + '/data')   //Gọi hàm fetch() để gửi một HTTP request đến đường dẫn /api/data.
+        .then(response => response.json())  //xử lý kết quả khi thành công. Biến dữ liệu từ server thành dạng dễ sử dụng.
+                                            // .json() để chuyển dữ liệu nhận được (dạng JSON thô) thành object JavaScript.
+        .then(data => {
+            console.log("mData is: ", data);
+
+            document.getElementById('temperatureValue').innerText = data.mTem;  //Lấy phần tử HTML có id="temperatureValue"->Gán innerText bằng data.mTem
+            document.getElementById('humidityValue').innerText = data.mHum;     // mục đích là để thay đổi dữ liệu hiển thị trên web
+
+            // Mưa
+            if (data.mRain === 1) {
+                document.getElementById('rainStatus').innerText = "Có Mưa";
+                document.getElementById('rainStatus').style.color = "red";
+            } else {
+                document.getElementById('rainStatus').innerText = "Không Mưa";
+                document.getElementById('rainStatus').style.color = "green";
+            }
+
+            // Trạng thái hệ thống
+            if (data.mState === "open") {
+                document.getElementById("systemStatus").innerText = "☀️ Đang Phơi";
+                document.getElementById("systemStatus").style.color = "green";
+            } else {
+                document.getElementById("systemStatus").innerText = "🌧️ Đang Đóng";
+                document.getElementById("systemStatus").style.color = "red";
+            }
+
+            // Mode
+            if (data.mMode === "manual") {
+                document.getElementById("thu_cong").style.backgroundColor = "green"; 
+                document.getElementById("tu_dong").style.backgroundColor = "red"; 
+                document.getElementById("thu_vao").disabled = false;
+                document.getElementById("keo_ra").disabled = false;
+                document.getElementById("thu_vao").style.opacity = 1;   //làm đậm màu 
+                document.getElementById("keo_ra").style.opacity = 1;
+            } else {
+                document.getElementById("tu_dong").style.backgroundColor = "green"; 
+                document.getElementById("thu_cong").style.backgroundColor = "red"; 
+                document.getElementById("thu_vao").disabled = true;
+                document.getElementById("keo_ra").disabled = true;
+                document.getElementById("thu_vao").style.opacity = 0.5;  //làm nhạt màu
+                document.getElementById("keo_ra").style.opacity = 0.5;
+            }
+        })
+        .catch(error => console.log("Err: ", error))
+    }
+
+    //→ Gửi lệnh điều khiển "open" / "close" tới server qua POST request.
+    function sendCommand(cmd){    //→ Định nghĩa một hàm nhận tham số cmd (ví dụ "open" hay "close").
+        fetch(serverURL + '/command', {   //→ Gửi HTTP request tới server theo URL
+            method: "POST",               //→ Chỉ định phương thức gửi là POST (dùng để gửi dữ liệu).
+            headers: { "Content-Type": "application/json" },  //dữ liệu gửi đi ở dạng JSON.
+            body: JSON.stringify({ cmd })  //→ Gửi dữ liệu trong request body. Vd nếu cmd="open" thì body = {"cmd":"open"}.
+        })
+        .then(res => res.json())   //→ Khi server trả về, chuyển phản hồi sang dạng JSON.
+        .then(data => console.log("Server response:", data))  //→ In ra kết quả mà server trả về (để debug/log).
+        .catch(err => console.log("Send command error:", err));  //→ Nếu có lỗi (mạng, server không trả lời, sai URL…) thì báo lỗi.
+    }
+
+    //→ Gửi lệnh đổi chế độ "manual" / "auto" tới server, rồi cập nhật lại giao diện.
+    function changeMode(newMode){
+        fetch(serverURL + '/mode', {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: newMode })
+        })
+        .then(res => res.json())
+        .then(data => {
+            console.log("Mode changed:", data);
+            fetchData();
+        })
+        .catch(err => console.log("Change mode error:", err));
+    }
+
+    document.getElementById("thu_vao").addEventListener("click", () => sendCommand("close"));  
+    document.getElementById("keo_ra").addEventListener("click", () => sendCommand("open"));
+    document.getElementById("thu_cong").addEventListener("click", () => changeMode("manual"));
+    document.getElementById("tu_dong").addEventListener("click", () => changeMode("auto"));
+/*
+document.getElementById("thu_vao") → Tìm phần tử HTML có id "thu_vao".
+.addEventListener("click", ...) → Gắn sự kiện khi người dùng bấm nút đó.
+() => sendCommand("close") → Khi bấm vào nút "thu_vao", sẽ gọi sendCommand("close") 
+→ gửi lệnh đóng giàn phơi tới server.
+*/
+    setInterval(fetchData, 2000);  //→ Cứ mỗi 2000ms (2 giây) sẽ tự động gọi lại fetchData().
+    </script>
+</body>
+</html>
